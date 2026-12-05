@@ -1,8 +1,11 @@
 from fastapi import FastAPI
+from api.routers import health, files
+
 
 app = FastAPI()
 
-@app.get("/health")
-async def health_check():
-    return {"status": "ok"}
+app.include_router(router=health.router)
+app.include_router(router=files.router)
+
+
 

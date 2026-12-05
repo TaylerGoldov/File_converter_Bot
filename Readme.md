@@ -1,0 +1,1 @@
+How to run projekt: write in terminal this command < uvicorn api.main:app --reload >
