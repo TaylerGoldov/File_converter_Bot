@@ -1,9 +1,25 @@
-from fastapi import APIRouter, UploadFile, Response, Query
+from enum import StrEnum
+from pathlib import Path
 from urllib.parse import quote
-from typing import Literal
 
+from fastapi import APIRouter, UploadFile, Response
+
+from api.services.image import convert_image
+
+
+class Target(StrEnum):
+    jpg = "jpg"
+    png = "png"
+    webp = "webp"
+
+
+MIME_TYPES = {"jpg": "image/jpeg",
+              "png": "image/png",
+              "webp": "image/webp",
+}
 
 router = APIRouter()
+
 
 @router.post("/echo")
 async def echo_file(file: UploadFile):
@@ -15,6 +31,16 @@ async def echo_file(file: UploadFile):
 
     return Response(content=content, media_type=media_type, headers=headers)
 
+
 @router.post("/convert/image")
-def convert_image(target: Literal["jpg", "png", "webp"] = Query(..., description="Целевой формат")):
-    return {"selected_format": target}
+def convert_uploaded_image(file: UploadFile, target: Target):
+    data = file.file.read()
+    converted_data = convert_image(data, target)
+    filename = file.filename or "file"
+    stem = Path(filename).stem
+    new_filename = f"{stem}.{target.value}"
+    encoded_name = quote(new_filename)
+
+    headers = {"Content-Disposition": f"attachment; filename*=UTF-8''{encoded_name}"}
+
+    return Response(content=converted_data, media_type=MIME_TYPES[target.value], headers=headers)
