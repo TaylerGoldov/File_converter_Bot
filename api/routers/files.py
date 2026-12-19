@@ -2,9 +2,9 @@ from enum import StrEnum
 from pathlib import Path
 from urllib.parse import quote
 
-from fastapi import APIRouter, UploadFile, Response
+from fastapi import APIRouter, UploadFile, Response, HTTPException, status
 
-from api.services.image import convert_image
+from api.services.image import convert_image, InvalidImageError
 
 
 class Target(StrEnum):
@@ -35,7 +35,10 @@ async def echo_file(file: UploadFile):
 @router.post("/convert/image")
 def convert_uploaded_image(file: UploadFile, target: Target):
     data = file.file.read()
-    converted_data = convert_image(data, target)
+    try:
+        converted_data = convert_image(data, target)
+    except InvalidImageError:
+        raise HTTPException(status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, detail="Неподдерживаемый формат файла")
     filename = file.filename or "file"
     stem = Path(filename).stem
     new_filename = f"{stem}.{target.value}"
